@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planner Luna & Săptămână</title>
+  <style>
+    :root{--bg:#f5f1e8;--card:#fff;--text:#1f2430;--muted:#667085;--accent:#1f6f78;--accent2:#d46b4c;--line:#d9d2c4}
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#fbf8f2,#efe8db);color:var(--text)}
+    main{max-width:1200px;margin:0 auto;padding:20px}
+    .grid{display:grid;gap:16px}
+    .hero{grid-template-columns:1.1fr .9fr;align-items:start}
+    .card{background:rgba(255,255,255,.86);border:1px solid rgba(31,36,48,.12);border-radius:20px;box-shadow:0 14px 36px rgba(31,36,48,.08);padding:18px}
+    h1,h2,h3{margin:0 0 10px;font-family:Georgia,serif;letter-spacing:-.03em}
+    h1{font-size:clamp(2.4rem,5vw,4.5rem);line-height:.95;max-width:10ch}
+    p{line-height:1.6;color:var(--muted)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,textarea,select,button{font:inherit}
+    input,textarea,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    button{border:0;border-radius:14px;padding:12px 14px;cursor:pointer}
+    .primary{background:linear-gradient(135deg,var(--accent),#164c55);color:#fff}
+    .ghost{background:#fff;border:1px solid var(--line)}
+    .danger{background:#fff0ee;color:#b23a28;border:1px solid #f0c1b8}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{background:#fff;border:1px solid var(--line)}
+    .tab.active{background:var(--accent);color:#fff}
+    .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f2ede2;padding:6px;border-radiurs:16px}
+    .seg button.active{background:var(--accent);color:#fff}
+    .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .stat strong{display:block;font-size:2rem;font-family:Georgia,serif;}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;background:#fff}
+    table{width:100%;border-collapse:collapse;min-width:820px}
+    th,td{padding:12px 14px;border-bottom:1px solid #eee;text-alig:left;vertical-align:top}
+    th{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:#faf8f4;position:sticky;top:0}
+    .done .title{text-decorationline-through;color:var(--muted)}
+    .day{background:#f7fbfc;font-weight:700}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:.9rem;color:var(--muted)}
+    .hidden{display:none !important}
+    .auth-err{min-height:1.4em;color:var(--accent2);margin:8px 0 0}
+    .modal{position:fixed;inset:0;background:rgba(16,24,40,.55);display:grid;place-items:center;padding:14px}
+    .modal-card{width:min(560px,100%);background:#fff;border-radius:20px;padding:18px;border:1px solid rgba(31,36,48,.1);box-shadow:0 18px 42px rgba(0,0,0,.16)}
+    @media (max-width:900px){.hero,.stats{grid-template-columns:1fr}.table-wrap{overflow:visible}table,thead,tbody,tr,th,td{display:block;min-width:0}thead{display:none}tbody tr{margin-bottom:12px;border:1px solid var(--line);border-radius:16px;overflow:hidden}.month td,.task td{display:flex;justify-content:space-between;gap:10px}.month td::before,.task td::before{content:attr(data-label);color:var(--muted);font-size:.75rem;text-transform:uppercase;font-weight:700;flex:0 0 38%}.actions{justify-content:flex-end}}
+  </style>
+</head>
+<body>
+<main>
+  <section id="auth-screen" class="grid hero">
+    <div>
+      <div class="small">Planner personal</div>
+      <h1>Notează tot ce ai de făcut, pe lună și pe săptămână.</h1>
+      <p>Un site simplu, în română, cu checkbox-uri, dată clară și tabel pentru taskuri. Datele se salvează local în browser pe fiecare cont.</p>
+    </div>
+    <div class="card">
+      <h2>Intră în cont</h2>
+      <div class="seg" role="tablist">
+        <button id="login-mode" class="active" type="button">Login</button>
+        <button id="signup-mode" type="button">Cont nou</button>
+      </div>
+      <form id="auth-form" class="grid" style="margin-top:14px">
+        <input id="auth-email" type="email" placeholder="Email" autocomplete="email" required>
+        <input id="auth-pass" type="password" placeholder="Parolă" autocomplete="current-password" required>
+        <button class="primary" type="submit" id="auth-submit">Intră în cont</button>
+        <div id="auth-error" class="auth-err" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="app-screen" class="grid hidden">
+    <div class="card row" style="justify-content:space-between">
+      <div>
+        <h2>Planner Luna & Săptămână</h2>
+        <div class="small">Cont: <span id="user-email"></span></div>
+      </div>
+      <div class="row">
+        <button id="logout" class="ghost" type="button">Ieșire</button>
+        <button id="new-task" class="primary" type="button">+ Task nou</button>
+      </div>
+    </div>
+
+    <div class="grid stats">
+      <div class="card stat"><span class="small">Taskuri luna</span><strong id="stat-month">0</strong><span id="stat-month-label" class="small"></span></div>
+      <div class="card stat"><span class="small">Taskuri saptamana</span><strong id="stat-week">0</strong><span id="stat-week-label" class="small"></span></div>
+      <div class="card stat"><span class="small">Finalizate</span><strong id="stat-done">0</strong><span class="small">Bifate în contul curent</span></div>
+      <div class="card stat"><span class="small">Progres</span><strong id="stat-progress">0%</strong><span class="small">Taskuri bifate din total</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="month" type="button">Lună</button>
+        <button class="tab" data-tab="week" type="button">Săptămână</button>
+      </div>
+      <div class="row" style="margin:14px 0">
+        <label style="flex:1"><div class="small">Lună și an</div><input id="month-filter" type="month"></label>
+        <label style="flex:1"><div class="small">Zi de referință</div><input id="week-anchor" type="date"></label>
+        <div class="row" style="align-self:end">
+          <button id="reset-month" class="ghost" type="button">Luna curentă</button>
+          <button id="reset-week" class="ghost" type="button">Săpt. curentă</button>
+        </div>
+      </div>
+      <div id="month-panel" class="table-wrap">
+        <table>
+          <thead><tr><th>Bifat</th><th>Data</th><th>Task</th><th>Notițe</th><th>Acțiuni</th></tr></thead>
+          <tbody id="month-body"></tbody>
+        </table>
+      </div>
+      <div id="week-panel" class="table-wras hidden">
+        <table>
+          <thead><tr><th>Bifat</th><th>Data</th><th>Task</th><th>Notițe</th><th>Acțiuni</th></tr></thead>
+          <tbody id="week-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="task-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="task-title">Task nou</h3>
+      <button id="close-modal" class="ghost" type="button">Închide</button>
+    </div>
+    <form id="task-form" class="grid" style="margin-top:14px">
+      <input id="task-id" type="hidden">
+      <input id="task-name" placeholder="Titlu task" required maxlength="140">
+      <input id="task-date" type="date" required>
+      <textarea id="task-notes" placeholder="Notițe"></textarea>
+      <label class="row" style="gap:8px;align-items:center"><input id="task-done" type="checkbox" style="width:auto"> Task bifat</label>
+      <div class="row" style="justify-content:flex-end">
+        <button id="cancel-task" class="ghost" type="button">Renunță</button>
+        <button class="primary" type="submit">Salvează</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<template id="row-template">
+  <tr class="task">
+    <td data-label="Bifat"><input type="checkbox" data-action="toggle"></td>
+    <td data-label="Data" class="date"></td>
+    <td data-label="Task"><span class="title"></span><div class="small status"></div></td>
+    <td data-label="Notițe" class="notes"></td>
+    <td data-label="Acțiuni"><div class="actions"><button type="button" class="ghost edit">Editează</button><button type="button" class="danger del">Șterge</button></div></td>
+  </tr>
+</template>
+
+<script>
+(()=>{const S={u:'pg.users.v1',s:'pg.session.v1',m:'login',tab:'month',month:new Date().toISOString().slice(0,7),week:new Date().toISOString().slice(0,10),edit:null};
+const $=id=>document.getElementById(id),A=Array.from(document.querySelectorAll('.tab')),tpl=$('row-template');
+const els={auth:$('auth-screen'),app:$('app-screen'),authForm:$('auth-form'),email:$('auth-email'),pass:$('auth-pass'),authErr:$('auth-error'),login:$('login-mode'),signup:$('signup-mode'),authSubmit:$('auth-submit'),logout:$('logout'),newTask:$('new-task'),taskModal:$('task-modal'),closeModal:$('close-modal'),cancelTask:$('cancel-task'),taskForm:$('task-form'),taskId:$('task-id'),taskName:$('task-name'),taskDate:$('task-date'),taskNotes:$('task-notes'),taskDone:$('task-done'),taskTitle:$('task-title'),monthFilter:$('month-filter'),weekAnchor:$('week-anchor'),resetMonth:$('reset-month'),resetWeek:$('reset-week'),monthPanel:$('month-panel'),weekPanel:$('week-panel'),monthBody:$('month-body'),weekBody:$('week-body'),userEmail:$('user-email'),statMonth:$('stat-month'),statWeek:$('stat-week'),statDone:$('stat-done'),statProgress:$('stat-progress'),statMonthLabel:$('stat-month-label'),statWeekLabel:$('stat-week-label')};
+const now=new Date(),mon=now.toISOString().slice(0,7),today=now.toISOString().slice(0,10),days=['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'];
+let users=JSON.parse(localStorage.getItem(S.u)||'{}'),session=localStorage.getItem(S.s)||'',mode='login';
+const save=()=>localStorage.setItem(S.u,JSON.stringify(users)),setSession=e=>(session=e,localStorage.setItem(S.s,e)),cur=()=>users[session]||null,fmt=d=>new Date(d+'T00:00:00').toLocaleDateString('ro-RO',{day:'2-digit',month:'2-digit',year:'numeric'}),id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),norm=e=>String(e||'').trim().toLowerCase(),pw=(e,p)=>{let s=norm(e)+'|'+String(p),h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(16)},escapeHTML=s=>String(s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])),weekRange=(d)=>{const x=new Date(d+'T00:00:00'),day=x.getDay()||7,start=new Date(x);start.setDate(x.getDate()-day+1);const end=new Date(start);end.setDate(start.getDate()+6);return{start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10),days:[0,1,2,3,4,5,6].map(i=>{const z=new Date(start);z.setDate(start.getDate()+i);return z.toISOString().slice(0,10)})}};
+function render(){const u=cur();els.auth.classList.toggle('hidden',!!u);els.app.classList.toggle('hidden',!u); if(!u){els.pass.value='';return} els.userEmail.textContent=u.email;els.monthFilter.value=S.month;els.weekAnchor.value=S.week;A.forEach(b=>b.classList.toggle('active',b.dataset.tab===S.tab));els.monthPanel.classList.toggle('hidden',S.tab!=='month');els.weekPanel.classList.toggle('hidden',S.tab!=='week');draw();stats()}
+function tasks(){const u=cur();return u?.tasks||[]}
+function setTasks(t){cur().tasks=t;save()}
+function draw(){const all=tasks().slice().sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title)),month=all.filter(t=>t.date.slice(0,7)===S.month),wr=weekRange(S.week),week=all.filter(t=>t.date>=wr.start&&t.date<=wr.end);els.monthBody.innerHTML=rows(month,false);els.weekBody.innerHTML=rows(week,true,wr)}
+function rows(list,weekly,wr){if(weekly){const by=Object.fromEntries(wr.days.map(d=>[d,[]]));list.forEach(t=>by[t.date]&&by[t.date].push(t));return wr.days.map(d=>`<tr class="day"><td colspan="5">${days[new Date(d+'T00:00:00').getDay()]}, ${fmt(d)} - ${by[d].length} taskuri</td></tr>`+by[d].map(t=>row(t)).join('')).join('')}
+return list.length?list.map(row).join(''):`<tr><td colspan="5">Nu există taskuri în perioada selectată.</td></tr>`}
+function row(t){return `<tr class="task${t.done?' done':''}" data-id="${t.id}"><td data-label="Bifat"><input type="checkbox" data-action="toggle" data-id="${t.id}" ${t.done?'checked':''}></td><td data-label="Data" class="date">${fmt(t.date)}</td><td data-label="Task"><span class="title">${escapeHTML(t.title)}</span><div class="small status">${t.done?'Finalizat':'De făcut'}</div></td><td data-label="Notițe" class="notes">${escapeHTML(t.notes||'—')}</td><td data-label="Acțiuni"><div class="actions"><button type="button" class="ghost edit" data-action="edit" data-id="${t.id}">Editează</button><button type="button" class="danger del" data-action="del" data-id="${t.id}">Șterge</button></div></td></tr>`}
+function stats(){const all=tasks(),m=all.filter(t=>t.date.slice(0,7)===S.month),w=all.filter(t=>{const r=weekRange(S.week);return t.date>=r.start&&t.date<=r.end}),d=all.filter(t=>t.done).length,p=all.length?Math.round(d/all.length*100):0;els.statMonth.textContent=m.length;els.statWeek.textContent=w.length;els.statDone.textContent=d;els.statProgress.textContent=p+'%';els.statMonthLabel.textContent=S.month;els.statWeekLabel.textContent=`${fmt(weekRange(S.week).start)} - ${fmt(weekRange(S.week).end)}`}
+function openTask(idv=''){const t=idv?tasks().find(x=>x.id===idv):null;S.edit=idv||null;els.taskTitle.textContent=idv?'Editează task':'Task nou';els.taskId.value=t?.id||'';els.taskName.value=t?.title||'';els.taskDate.value=t?.date||(S.tab==='week'?S.week:today);els.taskNotes.value=t?.notes||'';els.taskDone.checked=!!t?.done;els.taskModal.classList.remove('hidden');setTimeout(()=>els.taskName.focus(),0)}
+function closeTask(){els.taskModal.classList.add('hidden');els.taskForm.reset();els.taskId.value='';S.edit=null}
+function removeTask(idv){if(confirm('Ștergi taskul?')){setTasks(tasks().filter(t=>t.id!==idv));render()}}
+function toggleTask(idv,done){const t=tasks();const x=t.find(y=>y.id===idv);if(x){x.done=done;x.updatedAt=Date.now();setTasks(t);render()}}
+els.login.onclick=()=>{mode='login';els.login.classList.add('active');els.signup.classList.remove('active');els.authSubmit.textContent='Intră în cont';els.pass.autocomplete='current-password';els.authErr.textContent=''};
+els.signup.onclick=()=>{mode='signup';els.signup.classList.add('active');els.login.classList.remove('active');els.authSubmit.textContent='Creează cont';els.pass.autocomplete='new-password';els.authErr.textContent=''};
+els.authForm.onsubmit=e=>{e.preventDefault();const email=norm(els.email.value),pass=els.pass.value;if(!email||!pass){els.authErr.textContent='Completează emailul și parola.';return}if(mode==='signup'){if(users[email])return void(els.authErr.textContent='Există deja un cont cu acest email.');users[email]={email,password:pw(email,pass),tasks:[]};save();setSession(email);els.authErr.textContent='';render();return}if(!users[email]||users[email].password!==pw(email,pass))return void(els.authErr.textContent='Emailul sau parola sunt incorecte.');setSession(email);els.authErr.textContent='';render()};
+els.logout.onclick=()=>{session='';localStorage.removeItem(S.s);els.authErr.textContent='';render()};
+els.newTask.onclick=()=>openTask();els.closeModal.onclick=els.cancelTask.onclick=closeTask;els.taskModal.onclick=e=>{if(e.target===els.taskModal)closeTask()};
+els.taskForm.onsubmit=e=>{e.preventDefault();const title=els.taskName.value.trim(),date=els.taskDate.value,notes=els.taskNotes.value.trim();if(!title||!date)return;const list=tasks();if(S.edit){const t=list.find(x=>x.id===S.edit);if(t)Object.assign(t,{title,date,notes,done:els.taskDone.checked,createdAt:Date.now()});else list.unshift({id:id(),title,date,notes,done:els.taskDone.checked,createdAt:Date.now(),updatedAt:Date.now()})}else list.unshift({id:id(),title,date,notes,done:els.taskDone.checked,createdAt:Date.now(),updatedAt:Date.now()});setTasks(list);closeTask();render()};
+A.forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});els.monthFilter.onchange=e=>{S.month=e.target.value||mon;render()};els.weekAnchor.onchange=e=>{S.week=e.target.value||today;render()};els.resetMonth.onclick=()=>{S.month=mon;render()};els.resetWeek.onclick=()=>{S.week=today;render()};
+function tableAction(e){const a=e.target.closest('[data-action]');if(!a)return;const id=a.dataset.id;if(a.dataset.action==='edit')openTask(id);if(a.dataset.action==='del')removeTask(id)}
+function tableToggle(e){const a=e.target.closest('[data-action="toggle"]');if(!a)return;toggleTask(a.dataset.id,e.target.checked)}
+els.monthBody.onclick=tableAction;els.weekBody.onclick=tableAction;els.monthBody.onchange=tableToggle;els.weekBody.onchange=tableToggle;
+const u=cur();if(!u&&session)localStorage.removeItem(S.s);render()})();
+</script>
+</body>
+</html>
